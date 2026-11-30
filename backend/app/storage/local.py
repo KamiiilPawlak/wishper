@@ -11,7 +11,7 @@ class FileTooLargeError(Exception):
         super().__init__(f"File size {size_bytes} bytes exceeds limit of {max_size_bytes} bytes")
 
 
-def _recording_dir(recording_id: uuid.UUID) -> Path:
+def recording_dir(recording_id: uuid.UUID) -> Path:
     return Path(get_settings().STORAGE_PATH) / str(recording_id)
 
 
@@ -20,10 +20,10 @@ def save_file(recording_id: uuid.UUID, filename: str, content: bytes) -> str:
     if len(content) > max_size_bytes:
         raise FileTooLargeError(len(content), max_size_bytes)
 
-    recording_dir = _recording_dir(recording_id)
-    recording_dir.mkdir(parents=True, exist_ok=True)
+    recording_directory = recording_dir(recording_id)
+    recording_directory.mkdir(parents=True, exist_ok=True)
 
-    file_path = recording_dir / filename
+    file_path = recording_directory / filename
     file_path.write_bytes(content)
 
     return str(file_path)

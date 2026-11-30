@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.recording import Recording, RecordingStatus
 from app.storage.local import save_file
+from app.worker.tasks import process_recording
 
 
 async def create_recording(session: AsyncSession, filename: str, content: bytes) -> Recording:
@@ -18,6 +19,8 @@ async def create_recording(session: AsyncSession, filename: str, content: bytes)
     )
     session.add(recording)
     await session.commit()
+
+    process_recording.delay(str(recording.id))
 
     return recording
 

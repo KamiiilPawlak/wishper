@@ -6,6 +6,9 @@ dist/
 wheels/
 *.egg-info
 ROADMAP.md
+/CHANGELOG.md
+/CONTRIBUTING.md
+/frontend/README.md
 
 # Virtual environments
 .venv
@@ -25,6 +28,7 @@ node_modules/
 # Internal/working notes - not part of public documentation
 docs/internal/
 docs/research/
+docs/features/
 research/
 
 # Editor settings (local/personal)
