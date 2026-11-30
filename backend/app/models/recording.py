@@ -10,6 +10,7 @@ from app.db.base import Base
 
 class RecordingStatus(StrEnum):
     UPLOADED = "UPLOADED"
+    CONVERTING = "CONVERTING"
     TRANSCRIBING = "TRANSCRIBING"
     TRANSCRIBED = "TRANSCRIBED"
     CHUNKING = "CHUNKING"
