@@ -13,30 +13,30 @@ usage() {
 
 case "$1" in
     quality-backend)
-        "$scripts_dir/quality-tools-backend.sh"
+        "$scripts_dir/backend/quality-tools.sh"
         ;;
     quality-frontend)
-        "$scripts_dir/quality-tools-frontend.sh"
+        "$scripts_dir/frontend/quality-tools.sh"
         ;;
     quality)
-        "$scripts_dir/quality-tools-backend.sh"
-        "$scripts_dir/quality-tools-frontend.sh"
+        "$scripts_dir/backend/quality-tools.sh"
+        "$scripts_dir/frontend/quality-tools.sh"
         ;;
     cleanup-backend)
-        "$scripts_dir/cleanup-backend.sh"
+        "$scripts_dir/backend/cleanup.sh"
         ;;
     cleanup-frontend)
-        "$scripts_dir/cleanup-frontend.sh"
+        "$scripts_dir/frontend/cleanup.sh"
         ;;
     cleanup)
-        "$scripts_dir/cleanup-backend.sh"
-        "$scripts_dir/cleanup-frontend.sh"
+        "$scripts_dir/backend/cleanup.sh"
+        "$scripts_dir/frontend/cleanup.sh"
         ;;
     dev-backend)
-        "$scripts_dir/dev-backend.sh"
+        "$scripts_dir/backend/dev.sh"
         ;;
     dev-frontend)
-        "$scripts_dir/dev-frontend.sh"
+        "$scripts_dir/frontend/dev.sh"
         ;;
     docker-up)
         "$scripts_dir/docker-up.sh"

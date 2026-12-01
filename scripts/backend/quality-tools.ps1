@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$backendDir = Join-Path $PSScriptRoot "..\backend"
+$backendDir = Join-Path $PSScriptRoot "..\..\backend"
 
 Push-Location $backendDir
 try {

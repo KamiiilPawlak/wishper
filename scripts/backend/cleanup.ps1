@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$repoRoot = Join-Path $PSScriptRoot ".."
+$repoRoot = Join-Path $PSScriptRoot "..\.."
 $backendDir = Join-Path $repoRoot "backend"
 
 $targets = @(

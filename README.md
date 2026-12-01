@@ -50,8 +50,8 @@ System działa w oparciu o lokalne modele AI (`faster-whisper`) oraz lekkie heur
 
 ## 🗺️ Roadmapa
 
-Szczegółowa specyfikacja techniczna oraz etapy wdrażania poszczególnych funkcji znajdują się w pliku [ROADMAP.md](./ROADMAP.md).
+Szczegółowa specyfikacja techniczna oraz etapy wdrażania poszczególnych funkcji znajdują się w pliku [ROADMAP.md](./docs/architecture/planning/ROADMAP.md).
 
 ## 📚 Dokumentacja
 
-Pełna dokumentacja projektu (architektura, koncepcja produktu, specyfikacje zadań) znajduje się w [docs/](./docs/README.md). Zasady współpracy — [CONTRIBUTING.md](./CONTRIBUTING.md). Historia zmian — [CHANGELOG.md](./CHANGELOG.md).
+Pełna dokumentacja projektu (architektura, koncepcja produktu, specyfikacje zadań) znajduje się w [docs/](./docs/).

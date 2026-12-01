@@ -9,22 +9,22 @@ $ErrorActionPreference = "Stop"
 $scriptsDir = Join-Path $PSScriptRoot "scripts"
 
 function Invoke-QualityBackend {
-    & (Join-Path $scriptsDir "quality-tools-backend.ps1")
+    & (Join-Path $scriptsDir "backend\quality-tools.ps1")
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 function Invoke-QualityFrontend {
-    & (Join-Path $scriptsDir "quality-tools-frontend.ps1")
+    & (Join-Path $scriptsDir "frontend\quality-tools.ps1")
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 function Invoke-CleanupBackend {
-    & (Join-Path $scriptsDir "cleanup-backend.ps1")
+    & (Join-Path $scriptsDir "backend\cleanup.ps1")
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 function Invoke-CleanupFrontend {
-    & (Join-Path $scriptsDir "cleanup-frontend.ps1")
+    & (Join-Path $scriptsDir "frontend\cleanup.ps1")
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
@@ -61,8 +61,8 @@ switch ($Command) {
         Invoke-CleanupBackend
         Invoke-CleanupFrontend
     }
-    "dev-backend" { & (Join-Path $scriptsDir "dev-backend.ps1") }
-    "dev-frontend" { & (Join-Path $scriptsDir "dev-frontend.ps1") }
+    "dev-backend" { & (Join-Path $scriptsDir "backend\dev.ps1") }
+    "dev-frontend" { & (Join-Path $scriptsDir "frontend\dev.ps1") }
     "docker-up" { & (Join-Path $scriptsDir "docker-up.ps1") }
     "venv" { Invoke-VenvActivate }
     "venv-stop" { Invoke-VenvDeactivate }
