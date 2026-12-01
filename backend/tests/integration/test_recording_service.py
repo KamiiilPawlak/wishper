@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator, Generator
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -17,6 +18,13 @@ def _storage_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[
     monkeypatch.setenv("STORAGE_PATH", str(tmp_path))
     yield
     get_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _process_recording_delay(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+    mock = MagicMock()
+    monkeypatch.setattr("app.services.recording.process_recording.delay", mock)
+    return mock
 
 
 @pytest.fixture
@@ -38,6 +46,14 @@ async def test_create_recording_saves_file_and_record(session: AsyncSession) -> 
     assert recording.status == RecordingStatus.UPLOADED
     assert Path(recording.storage_path).exists()
     assert read_file(recording.storage_path) == b"audio-bytes"
+
+
+async def test_create_recording_dispatches_conversion_task(
+    session: AsyncSession, _process_recording_delay: MagicMock
+) -> None:
+    recording = await create_recording(session, "meeting.mp3", b"audio-bytes")
+
+    _process_recording_delay.assert_called_once_with(str(recording.id))
 
 
 async def test_create_recording_rejects_oversized_file(
