@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$frontendDir = Join-Path $PSScriptRoot "..\frontend"
+$frontendDir = Join-Path $PSScriptRoot "..\..\frontend"
 $packageJson = Join-Path $frontendDir "package.json"
 
 if (-not (Test-Path $packageJson)) {

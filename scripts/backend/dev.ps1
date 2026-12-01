@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$backendDir = Join-Path $PSScriptRoot "..\backend"
+$backendDir = Join-Path $PSScriptRoot "..\..\backend"
 $healthUrl = "http://127.0.0.1:8000/api/v1/health"
 
 $env:PYTHONUNBUFFERED = "1"

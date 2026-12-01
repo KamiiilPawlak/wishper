@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$frontendDir = Join-Path $PSScriptRoot "..\frontend"
+$frontendDir = Join-Path $PSScriptRoot "..\..\frontend"
 
 $targets = @(
     (Join-Path $frontendDir "node_modules"),

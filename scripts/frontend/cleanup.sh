@@ -2,7 +2,7 @@
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-frontend_dir="$script_dir/../frontend"
+frontend_dir="$script_dir/../../frontend"
 
 targets=(
     "$frontend_dir/node_modules"
