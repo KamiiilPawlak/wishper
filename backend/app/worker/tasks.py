@@ -5,6 +5,7 @@ from app.db.sync_session import get_sync_session
 from app.models.recording import Recording, RecordingStatus
 from app.storage.local import recording_dir
 from app.worker.celery_app import celery_app
+from app.worker.transcription import transcribe, write_srt
 
 
 def _convert_to_wav(input_path: str, output_path: str) -> None:
@@ -26,10 +27,10 @@ def process_recording(recording_id: str) -> None:
         recording.status = RecordingStatus.CONVERTING
         session.commit()
 
-        output_path = recording_dir(recording.id) / "converted.wav"
+        converted_path = recording_dir(recording.id) / "converted.wav"
 
         try:
-            _convert_to_wav(recording.storage_path, str(output_path))
+            _convert_to_wav(recording.storage_path, str(converted_path))
         except subprocess.CalledProcessError as exc:
             recording.status = RecordingStatus.FAILED
             recording.error_message = exc.stderr
@@ -37,4 +38,21 @@ def process_recording(recording_id: str) -> None:
             return
 
         recording.status = RecordingStatus.TRANSCRIBING
+        session.commit()
+
+        try:
+            result = transcribe(str(converted_path))
+        except Exception as exc:
+            recording.status = RecordingStatus.FAILED
+            recording.error_message = str(exc)
+            session.commit()
+            return
+
+        srt_path = recording_dir(recording.id) / "transcript.srt"
+        write_srt(result.segments, str(srt_path))
+
+        recording.language = result.language
+        recording.transcript_text = result.text
+        recording.srt_path = str(srt_path)
+        recording.status = RecordingStatus.TRANSCRIBED
         session.commit()

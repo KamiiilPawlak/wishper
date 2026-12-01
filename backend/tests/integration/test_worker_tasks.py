@@ -16,6 +16,7 @@ from app.models.recording import Recording, RecordingStatus
 from app.storage.local import recording_dir, save_file
 from app.worker import tasks
 from app.worker.tasks import process_recording
+from app.worker.transcription import TranscriptionResult, TranscriptSegment
 
 
 @pytest.fixture(autouse=True)
@@ -58,9 +59,18 @@ def valid_audio_bytes(tmp_path: Path) -> bytes:
     return audio_path.read_bytes()
 
 
-def test_process_recording_converts_audio_and_marks_transcribing(
-    sync_session_factory: sessionmaker[Session], valid_audio_bytes: bytes
+def test_process_recording_converts_and_transcribes_audio(
+    sync_session_factory: sessionmaker[Session],
+    valid_audio_bytes: bytes,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    transcription_result = TranscriptionResult(
+        language="pl",
+        segments=[TranscriptSegment(start=0.0, end=0.5, text="Cześć.")],
+        text="Cześć.",
+    )
+    monkeypatch.setattr(tasks, "transcribe", lambda audio_path: transcription_result)
+
     recording_id = uuid.uuid4()
     storage_path = save_file(recording_id, "meeting.mp3", valid_audio_bytes)
     with sync_session_factory() as session:
@@ -79,15 +89,53 @@ def test_process_recording_converts_audio_and_marks_transcribing(
     with sync_session_factory() as session:
         updated = session.get(Recording, recording_id)
         assert updated is not None
-        assert updated.status == RecordingStatus.TRANSCRIBING
+        assert updated.status == RecordingStatus.TRANSCRIBED
         assert updated.error_message is None
+        assert updated.language == "pl"
+        assert updated.transcript_text == "Cześć."
+        assert updated.srt_path == str(recording_dir(recording_id) / "transcript.srt")
 
-    output_path = recording_dir(recording_id) / "converted.wav"
-    assert output_path.exists()
+    converted_path = recording_dir(recording_id) / "converted.wav"
+    assert converted_path.exists()
 
-    with wave.open(str(output_path), "rb") as wav_file:
+    with wave.open(str(converted_path), "rb") as wav_file:
         assert wav_file.getframerate() == 16000
         assert wav_file.getnchannels() == 1
+
+    srt_path = recording_dir(recording_id) / "transcript.srt"
+    assert "Cześć." in srt_path.read_text(encoding="utf-8")
+
+
+def test_process_recording_marks_failed_on_transcription_error(
+    sync_session_factory: sessionmaker[Session],
+    valid_audio_bytes: bytes,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def _raise(audio_path: str) -> TranscriptionResult:
+        raise RuntimeError("model failed to load")
+
+    monkeypatch.setattr(tasks, "transcribe", _raise)
+
+    recording_id = uuid.uuid4()
+    storage_path = save_file(recording_id, "meeting.mp3", valid_audio_bytes)
+    with sync_session_factory() as session:
+        session.add(
+            Recording(
+                id=recording_id,
+                filename="meeting.mp3",
+                storage_path=storage_path,
+                status=RecordingStatus.UPLOADED,
+            )
+        )
+        session.commit()
+
+    process_recording(str(recording_id))
+
+    with sync_session_factory() as session:
+        updated = session.get(Recording, recording_id)
+        assert updated is not None
+        assert updated.status == RecordingStatus.FAILED
+        assert updated.error_message == "model failed to load"
 
 
 def test_process_recording_marks_failed_on_ffmpeg_error(

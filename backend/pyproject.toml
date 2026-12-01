@@ -18,6 +18,8 @@ dependencies = [
     "structlog>=26.1.0",
     "python-multipart>=0.0.20",
     "celery[redis]>=5.4",
+    "faster-whisper>=1.0",
+    "av==16.1.0",
 ]
 
 [dependency-groups]
@@ -62,6 +64,10 @@ files = ["app", "tests"]
 
 [[tool.mypy.overrides]]
 module = "celery.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "faster_whisper.*"
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
