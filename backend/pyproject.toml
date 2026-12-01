@@ -65,6 +65,10 @@ files = ["app", "tests"]
 module = "celery.*"
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = "faster_whisper.*"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
