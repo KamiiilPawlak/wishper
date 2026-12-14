@@ -2,6 +2,7 @@ from functools import lru_cache
 
 import nltk
 from keybert import KeyBERT
+from nltk.tokenize import sent_tokenize
 from sentence_transformers import SentenceTransformer
 from sumy.nlp.tokenizers import Tokenizer
 from sumy.parsers.plaintext import PlaintextParser
@@ -12,6 +13,7 @@ from app.core.config import get_settings
 _SUMY_LANGUAGES = {"pl": "polish", "en": "english"}
 _DEFAULT_SUMY_LANGUAGE = "english"
 _TITLE_MAX_LENGTH = 80
+_WORDS_PER_MINUTE = 150
 
 
 def _ensure_nltk_data() -> None:
@@ -58,6 +60,57 @@ def extract_keywords(text: str) -> list[str]:
         text, keyphrase_ngram_range=(1, 2), top_n=settings.KEYWORDS_COUNT
     )
     return [keyword for keyword, _score in pairs]
+
+
+def chunk_text(text: str, language: str | None = None) -> list[str]:
+    if not text.strip():
+        return [text]
+
+    _ensure_nltk_data()
+    sumy_language = _SUMY_LANGUAGES.get(language or "", _DEFAULT_SUMY_LANGUAGE)
+    sentences = sent_tokenize(text, language=sumy_language)
+    if not sentences:
+        return [text]
+
+    chunk_size_words = get_settings().CHUNK_DURATION_MINUTES * _WORDS_PER_MINUTE
+
+    chunks: list[str] = []
+    current: list[str] = []
+    current_word_count = 0
+    for sentence in sentences:
+        sentence_word_count = len(sentence.split())
+        if current and current_word_count + sentence_word_count > chunk_size_words:
+            chunks.append(" ".join(current))
+            current = []
+            current_word_count = 0
+        current.append(sentence)
+        current_word_count += sentence_word_count
+
+    if current:
+        chunks.append(" ".join(current))
+
+    return chunks
+
+
+def merge_summaries(summaries: list[str], language: str | None = None) -> str:
+    non_empty = [summary for summary in summaries if summary.strip()]
+    if len(non_empty) <= 1:
+        return non_empty[0] if non_empty else ""
+
+    return summarize(" ".join(non_empty), language)
+
+
+def merge_keywords(keyword_lists: list[list[str]]) -> list[str]:
+    settings = get_settings()
+    merged: list[str] = []
+    seen: set[str] = set()
+    for keywords in keyword_lists:
+        for keyword in keywords:
+            if keyword not in seen:
+                seen.add(keyword)
+                merged.append(keyword)
+
+    return merged[: settings.KEYWORDS_COUNT]
 
 
 def generate_title_and_description(summary: str, keywords: list[str]) -> tuple[str, str]:

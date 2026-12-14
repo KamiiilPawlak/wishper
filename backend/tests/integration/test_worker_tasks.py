@@ -60,8 +60,11 @@ def valid_audio_bytes(tmp_path: Path) -> bytes:
 
 
 def _mock_nlp(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tasks, "chunk_text", lambda text, language: [text])
     monkeypatch.setattr(tasks, "summarize", lambda text, language: "Summary of the recording.")
     monkeypatch.setattr(tasks, "extract_keywords", lambda text: ["meeting", "summary"])
+    monkeypatch.setattr(tasks, "merge_summaries", lambda summaries, language: summaries[0])
+    monkeypatch.setattr(tasks, "merge_keywords", lambda keyword_lists: keyword_lists[0])
     monkeypatch.setattr(
         tasks,
         "generate_title_and_description",
@@ -121,6 +124,55 @@ def test_process_recording_converts_transcribes_and_summarizes_audio(
     assert "Cześć." in srt_path.read_text(encoding="utf-8")
 
 
+def test_process_recording_chunks_long_transcripts_and_merges_results(
+    sync_session_factory: sessionmaker[Session],
+    valid_audio_bytes: bytes,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    transcription_result = TranscriptionResult(
+        language="en",
+        segments=[TranscriptSegment(start=0.0, end=0.5, text="Long recording.")],
+        text="Long recording.",
+    )
+    monkeypatch.setattr(tasks, "transcribe", lambda audio_path: transcription_result)
+    monkeypatch.setattr(tasks, "chunk_text", lambda text, language: ["chunk one", "chunk two"])
+    monkeypatch.setattr(tasks, "summarize", lambda text, language: f"summary of {text}")
+    monkeypatch.setattr(tasks, "extract_keywords", lambda text: [f"keyword-{text}"])
+    monkeypatch.setattr(tasks, "merge_summaries", lambda summaries, language: " | ".join(summaries))
+    monkeypatch.setattr(
+        tasks, "merge_keywords", lambda keyword_lists: [kw for kws in keyword_lists for kw in kws]
+    )
+    monkeypatch.setattr(
+        tasks,
+        "generate_title_and_description",
+        lambda summary, keywords: ("Long recording title", summary),
+    )
+
+    recording_id = uuid.uuid4()
+    storage_path = save_file(recording_id, "meeting.mp3", valid_audio_bytes)
+    with sync_session_factory() as session:
+        session.add(
+            Recording(
+                id=recording_id,
+                filename="meeting.mp3",
+                storage_path=storage_path,
+                status=RecordingStatus.UPLOADED,
+            )
+        )
+        session.commit()
+
+    process_recording(str(recording_id))
+
+    with sync_session_factory() as session:
+        updated = session.get(Recording, recording_id)
+        assert updated is not None
+        assert updated.status == RecordingStatus.COMPLETED
+        assert updated.error_message is None
+        assert updated.summary_text == "summary of chunk one | summary of chunk two"
+        assert updated.keywords == ["keyword-chunk one", "keyword-chunk two"]
+        assert updated.title == "Long recording title"
+
+
 def test_process_recording_marks_failed_on_nlp_error(
     sync_session_factory: sessionmaker[Session],
     valid_audio_bytes: bytes,
@@ -136,8 +188,11 @@ def test_process_recording_marks_failed_on_nlp_error(
     def _raise(text: str, language: str | None) -> str:
         raise RuntimeError("summarization failed")
 
+    monkeypatch.setattr(tasks, "chunk_text", lambda text, language: [text])
     monkeypatch.setattr(tasks, "summarize", _raise)
     monkeypatch.setattr(tasks, "extract_keywords", lambda text: ["meeting"])
+    monkeypatch.setattr(tasks, "merge_summaries", lambda summaries, language: summaries[0])
+    monkeypatch.setattr(tasks, "merge_keywords", lambda keyword_lists: keyword_lists[0])
     monkeypatch.setattr(
         tasks,
         "generate_title_and_description",

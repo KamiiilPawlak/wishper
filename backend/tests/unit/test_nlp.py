@@ -1,6 +1,15 @@
 import pytest
 
-from app.worker.nlp import extract_keywords, generate_title_and_description, summarize
+import app.worker.nlp as nlp
+from app.core.config import get_settings
+from app.worker.nlp import (
+    chunk_text,
+    extract_keywords,
+    generate_title_and_description,
+    merge_keywords,
+    merge_summaries,
+    summarize,
+)
 
 _SAMPLE_TRANSCRIPT = """
 The team discussed the quarterly roadmap for the recording platform.
@@ -45,6 +54,92 @@ def test_generate_title_and_description_falls_back_to_default_when_nothing_avail
 
     assert title == "Untitled recording"
     assert description == ""
+
+
+def test_chunk_text_returns_single_chunk_when_under_threshold(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        nlp, "sent_tokenize", lambda text, language: ["One two three.", "Four five six."]
+    )
+
+    chunks = chunk_text("One two three. Four five six.", "en")
+
+    assert chunks == ["One two three. Four five six."]
+
+
+def test_chunk_text_returns_input_unchanged_when_blank() -> None:
+    assert chunk_text("   ") == ["   "]
+
+
+def test_chunk_text_splits_at_word_threshold(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CHUNK_DURATION_MINUTES", "1")
+    get_settings.cache_clear()
+    try:
+        first_sentence = " ".join(["word"] * 150) + "."
+        second_sentence = "last."
+        monkeypatch.setattr(
+            nlp, "sent_tokenize", lambda text, language: [first_sentence, second_sentence]
+        )
+
+        chunks = chunk_text("ignored", "en")
+
+        assert chunks == [first_sentence, second_sentence]
+    finally:
+        get_settings.cache_clear()
+
+
+def test_chunk_text_splits_long_text_into_multiple_chunks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CHUNK_DURATION_MINUTES", "1")
+    get_settings.cache_clear()
+    try:
+        sentences = [f"Sentence{i} " + "word " * 40 + "end." for i in range(10)]
+        monkeypatch.setattr(nlp, "sent_tokenize", lambda text, language: sentences)
+
+        chunks = chunk_text("ignored", "en")
+
+        assert len(chunks) > 1
+        assert sum(chunk.count(f"Sentence{i}") for i in range(10) for chunk in chunks) == 10
+    finally:
+        get_settings.cache_clear()
+
+
+def test_merge_summaries_returns_single_summary_unchanged() -> None:
+    assert merge_summaries(["Only summary."]) == "Only summary."
+
+
+def test_merge_summaries_returns_empty_string_when_nothing_to_merge() -> None:
+    assert merge_summaries([]) == ""
+    assert merge_summaries(["", "   "]) == ""
+
+
+def test_merge_summaries_resummarizes_combined_text_when_multiple(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(nlp, "summarize", lambda text, language=None: f"combined:{text}")
+
+    result = merge_summaries(["First part.", "Second part."], "en")
+
+    assert result == "combined:First part. Second part."
+
+
+def test_merge_keywords_dedupes_preserving_order() -> None:
+    keywords = merge_keywords([["alpha", "beta"], ["beta", "gamma"], ["delta"]])
+
+    assert keywords == ["alpha", "beta", "gamma", "delta"]
+
+
+def test_merge_keywords_caps_at_keywords_count(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("KEYWORDS_COUNT", "2")
+    get_settings.cache_clear()
+    try:
+        keywords = merge_keywords([["alpha", "beta", "gamma"]])
+
+        assert keywords == ["alpha", "beta"]
+    finally:
+        get_settings.cache_clear()
 
 
 @pytest.mark.slow

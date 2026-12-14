@@ -5,7 +5,14 @@ from app.db.sync_session import get_sync_session
 from app.models.recording import Recording, RecordingStatus
 from app.storage.local import recording_dir
 from app.worker.celery_app import celery_app
-from app.worker.nlp import extract_keywords, generate_title_and_description, summarize
+from app.worker.nlp import (
+    chunk_text,
+    extract_keywords,
+    generate_title_and_description,
+    merge_keywords,
+    merge_summaries,
+    summarize,
+)
 from app.worker.transcription import transcribe, write_srt
 
 
@@ -58,12 +65,20 @@ def process_recording(recording_id: str) -> None:
         recording.status = RecordingStatus.TRANSCRIBED
         session.commit()
 
-        recording.status = RecordingStatus.SUMMARIZING
-        session.commit()
-
         try:
-            summary = summarize(recording.transcript_text, recording.language)
-            keywords = extract_keywords(recording.transcript_text)
+            chunks = chunk_text(recording.transcript_text, recording.language)
+
+            if len(chunks) > 1:
+                recording.status = RecordingStatus.CHUNKING
+                session.commit()
+
+            recording.status = RecordingStatus.SUMMARIZING
+            session.commit()
+
+            summaries = [summarize(chunk, recording.language) for chunk in chunks]
+            keyword_lists = [extract_keywords(chunk) for chunk in chunks]
+            summary = merge_summaries(summaries, recording.language)
+            keywords = merge_keywords(keyword_lists)
             title, description = generate_title_and_description(summary, keywords)
         except Exception as exc:
             recording.status = RecordingStatus.FAILED
