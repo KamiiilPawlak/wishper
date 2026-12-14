@@ -20,6 +20,10 @@ dependencies = [
     "celery[redis]>=5.4",
     "faster-whisper>=1.0",
     "av==16.1.0",
+    "sumy>=0.11",
+    "nltk>=3.9",
+    "sentence-transformers>=3.0",
+    "keybert>=0.8",
 ]
 
 [dependency-groups]
@@ -68,6 +72,22 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = "faster_whisper.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "sumy.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "nltk.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "sentence_transformers.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "keybert.*"
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
