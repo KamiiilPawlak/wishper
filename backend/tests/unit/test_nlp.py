@@ -1,9 +1,11 @@
 import pytest
+from sentence_transformers import util as st_util
 
 import app.worker.nlp as nlp
 from app.core.config import get_settings
 from app.worker.nlp import (
     chunk_text,
+    detect_chapters,
     extract_keywords,
     generate_title_and_description,
     merge_keywords,
@@ -142,11 +144,74 @@ def test_merge_keywords_caps_at_keywords_count(monkeypatch: pytest.MonkeyPatch) 
         get_settings.cache_clear()
 
 
+class _FakeEmbeddingModel:
+    def encode(self, sentences: list[str]) -> list[str]:
+        return sentences
+
+
+def test_detect_chapters_returns_empty_list_for_blank_text() -> None:
+    assert detect_chapters("   ") == []
+
+
+def test_detect_chapters_returns_single_chapter_for_single_sentence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(nlp, "sent_tokenize", lambda text, language: ["Only sentence."])
+
+    chapters = detect_chapters("Only sentence.", "en")
+
+    assert chapters == [{"title": "Only sentence", "text": "Only sentence."}]
+
+
+def test_detect_chapters_splits_on_similarity_drop(monkeypatch: pytest.MonkeyPatch) -> None:
+    sentences = [
+        "Topic one begins.",
+        "Still topic one.",
+        "Totally different topic now.",
+        "More of topic two.",
+    ]
+    monkeypatch.setattr(nlp, "sent_tokenize", lambda text, language: sentences)
+    monkeypatch.setattr(nlp, "_get_embedding_model", lambda: _FakeEmbeddingModel())
+
+    similarities = iter([0.9, 0.1, 0.9])
+    monkeypatch.setattr(st_util, "cos_sim", lambda a, b: next(similarities))
+
+    chapters = detect_chapters("ignored", "en")
+
+    assert [chapter["text"] for chapter in chapters] == [
+        "Topic one begins. Still topic one.",
+        "Totally different topic now. More of topic two.",
+    ]
+    assert [chapter["title"] for chapter in chapters] == [
+        "Topic one begins",
+        "Totally different topic now",
+    ]
+
+
+def test_detect_chapters_respects_custom_similarity_threshold(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CHAPTER_SIMILARITY_THRESHOLD", "0.8")
+    get_settings.cache_clear()
+    try:
+        sentences = ["First.", "Second."]
+        monkeypatch.setattr(nlp, "sent_tokenize", lambda text, language: sentences)
+        monkeypatch.setattr(nlp, "_get_embedding_model", lambda: _FakeEmbeddingModel())
+        monkeypatch.setattr(st_util, "cos_sim", lambda a, b: 0.7)
+
+        chapters = detect_chapters("ignored", "en")
+
+        assert len(chapters) == 2
+    finally:
+        get_settings.cache_clear()
+
+
 @pytest.mark.slow
 def test_nlp_pipeline_produces_sensible_summary_and_keywords_end_to_end() -> None:
     summary = summarize(_SAMPLE_TRANSCRIPT, "en")
     keywords = extract_keywords(_SAMPLE_TRANSCRIPT)
     title, description = generate_title_and_description(summary, keywords)
+    chapters = detect_chapters(_SAMPLE_TRANSCRIPT, "en")
 
     assert summary
     assert summary != _SAMPLE_TRANSCRIPT
@@ -157,3 +222,6 @@ def test_nlp_pipeline_produces_sensible_summary_and_keywords_end_to_end() -> Non
 
     assert title
     assert description == summary
+
+    assert chapters
+    assert all(chapter["title"] and chapter["text"] for chapter in chapters)

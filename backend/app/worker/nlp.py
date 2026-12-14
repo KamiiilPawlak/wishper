@@ -3,7 +3,7 @@ from functools import lru_cache
 import nltk
 from keybert import KeyBERT
 from nltk.tokenize import sent_tokenize
-from sentence_transformers import SentenceTransformer
+from sentence_transformers import SentenceTransformer, util
 from sumy.nlp.tokenizers import Tokenizer
 from sumy.parsers.plaintext import PlaintextParser
 from sumy.summarizers.text_rank import TextRankSummarizer
@@ -113,14 +113,50 @@ def merge_keywords(keyword_lists: list[list[str]]) -> list[str]:
     return merged[: settings.KEYWORDS_COUNT]
 
 
+def _first_sentence(text: str) -> str:
+    return next((s.strip() for s in text.split(". ") if s.strip()), "")
+
+
+def _truncate_title(sentence: str) -> str:
+    sentence = sentence.rstrip(".")
+    if len(sentence) > _TITLE_MAX_LENGTH:
+        sentence = sentence[: _TITLE_MAX_LENGTH - 3].rstrip() + "..."
+    return sentence
+
+
 def generate_title_and_description(summary: str, keywords: list[str]) -> tuple[str, str]:
-    first_sentence = next((s.strip() for s in summary.split(". ") if s.strip()), "")
+    first_sentence = _first_sentence(summary)
     if not first_sentence:
         title = ", ".join(keywords[:3]) or "Untitled recording"
         return title, summary
 
-    first_sentence = first_sentence.rstrip(".")
-    if len(first_sentence) > _TITLE_MAX_LENGTH:
-        first_sentence = first_sentence[: _TITLE_MAX_LENGTH - 3].rstrip() + "..."
+    return _truncate_title(first_sentence), summary
 
-    return first_sentence, summary
+
+def detect_chapters(text: str, language: str | None = None) -> list[dict[str, object]]:
+    if not text.strip():
+        return []
+
+    _ensure_nltk_data()
+    sumy_language = _SUMY_LANGUAGES.get(language or "", _DEFAULT_SUMY_LANGUAGE)
+    sentences = sent_tokenize(text, language=sumy_language)
+    if len(sentences) <= 1:
+        return [_build_chapter(sentences[0] if sentences else text)]
+
+    settings = get_settings()
+    embeddings = _get_embedding_model().encode(sentences)
+
+    groups: list[list[str]] = [[sentences[0]]]
+    for index in range(1, len(sentences)):
+        similarity = float(util.cos_sim(embeddings[index - 1], embeddings[index]))
+        if similarity < settings.CHAPTER_SIMILARITY_THRESHOLD:
+            groups.append([])
+        groups[-1].append(sentences[index])
+
+    return [_build_chapter(" ".join(group)) for group in groups]
+
+
+def _build_chapter(text: str) -> dict[str, object]:
+    first_sentence = _first_sentence(text)
+    title = _truncate_title(first_sentence) if first_sentence else "Untitled chapter"
+    return {"title": title, "text": text}

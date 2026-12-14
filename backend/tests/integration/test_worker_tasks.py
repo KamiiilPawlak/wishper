@@ -70,6 +70,11 @@ def _mock_nlp(monkeypatch: pytest.MonkeyPatch) -> None:
         "generate_title_and_description",
         lambda summary, keywords: ("Summary of the recording", summary),
     )
+    monkeypatch.setattr(
+        tasks,
+        "detect_chapters",
+        lambda text, language: [{"title": "Chapter one", "text": text}],
+    )
 
 
 def test_process_recording_converts_transcribes_and_summarizes_audio(
@@ -112,6 +117,7 @@ def test_process_recording_converts_transcribes_and_summarizes_audio(
         assert updated.keywords == ["meeting", "summary"]
         assert updated.title == "Summary of the recording"
         assert updated.description == "Summary of the recording."
+        assert updated.chapters == [{"title": "Chapter one", "text": "Cześć."}]
 
     converted_path = recording_dir(recording_id) / "converted.wav"
     assert converted_path.exists()
@@ -147,6 +153,7 @@ def test_process_recording_chunks_long_transcripts_and_merges_results(
         "generate_title_and_description",
         lambda summary, keywords: ("Long recording title", summary),
     )
+    monkeypatch.setattr(tasks, "detect_chapters", lambda text, language: [])
 
     recording_id = uuid.uuid4()
     storage_path = save_file(recording_id, "meeting.mp3", valid_audio_bytes)

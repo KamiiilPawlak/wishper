@@ -7,6 +7,7 @@ from app.storage.local import recording_dir
 from app.worker.celery_app import celery_app
 from app.worker.nlp import (
     chunk_text,
+    detect_chapters,
     extract_keywords,
     generate_title_and_description,
     merge_keywords,
@@ -80,6 +81,7 @@ def process_recording(recording_id: str) -> None:
             summary = merge_summaries(summaries, recording.language)
             keywords = merge_keywords(keyword_lists)
             title, description = generate_title_and_description(summary, keywords)
+            chapters = detect_chapters(recording.transcript_text, recording.language)
         except Exception as exc:
             recording.status = RecordingStatus.FAILED
             recording.error_message = str(exc)
@@ -90,5 +92,6 @@ def process_recording(recording_id: str) -> None:
         recording.keywords = keywords
         recording.title = title
         recording.description = description
+        recording.chapters = chapters
         recording.status = RecordingStatus.COMPLETED
         session.commit()
