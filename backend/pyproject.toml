@@ -92,5 +92,8 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = "-ra -m \"not slow\""
 asyncio_mode = "auto"
+markers = [
+    "slow: loads real ML models, skipped by default (run with -m slow)",
+]

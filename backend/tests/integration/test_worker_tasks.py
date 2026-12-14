@@ -59,7 +59,17 @@ def valid_audio_bytes(tmp_path: Path) -> bytes:
     return audio_path.read_bytes()
 
 
-def test_process_recording_converts_and_transcribes_audio(
+def _mock_nlp(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tasks, "summarize", lambda text, language: "Summary of the recording.")
+    monkeypatch.setattr(tasks, "extract_keywords", lambda text: ["meeting", "summary"])
+    monkeypatch.setattr(
+        tasks,
+        "generate_title_and_description",
+        lambda summary, keywords: ("Summary of the recording", summary),
+    )
+
+
+def test_process_recording_converts_transcribes_and_summarizes_audio(
     sync_session_factory: sessionmaker[Session],
     valid_audio_bytes: bytes,
     monkeypatch: pytest.MonkeyPatch,
@@ -70,6 +80,7 @@ def test_process_recording_converts_and_transcribes_audio(
         text="Cześć.",
     )
     monkeypatch.setattr(tasks, "transcribe", lambda audio_path: transcription_result)
+    _mock_nlp(monkeypatch)
 
     recording_id = uuid.uuid4()
     storage_path = save_file(recording_id, "meeting.mp3", valid_audio_bytes)
@@ -89,11 +100,15 @@ def test_process_recording_converts_and_transcribes_audio(
     with sync_session_factory() as session:
         updated = session.get(Recording, recording_id)
         assert updated is not None
-        assert updated.status == RecordingStatus.TRANSCRIBED
+        assert updated.status == RecordingStatus.COMPLETED
         assert updated.error_message is None
         assert updated.language == "pl"
         assert updated.transcript_text == "Cześć."
         assert updated.srt_path == str(recording_dir(recording_id) / "transcript.srt")
+        assert updated.summary_text == "Summary of the recording."
+        assert updated.keywords == ["meeting", "summary"]
+        assert updated.title == "Summary of the recording"
+        assert updated.description == "Summary of the recording."
 
     converted_path = recording_dir(recording_id) / "converted.wav"
     assert converted_path.exists()
@@ -104,6 +119,52 @@ def test_process_recording_converts_and_transcribes_audio(
 
     srt_path = recording_dir(recording_id) / "transcript.srt"
     assert "Cześć." in srt_path.read_text(encoding="utf-8")
+
+
+def test_process_recording_marks_failed_on_nlp_error(
+    sync_session_factory: sessionmaker[Session],
+    valid_audio_bytes: bytes,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    transcription_result = TranscriptionResult(
+        language="pl",
+        segments=[TranscriptSegment(start=0.0, end=0.5, text="Cześć.")],
+        text="Cześć.",
+    )
+    monkeypatch.setattr(tasks, "transcribe", lambda audio_path: transcription_result)
+
+    def _raise(text: str, language: str | None) -> str:
+        raise RuntimeError("summarization failed")
+
+    monkeypatch.setattr(tasks, "summarize", _raise)
+    monkeypatch.setattr(tasks, "extract_keywords", lambda text: ["meeting"])
+    monkeypatch.setattr(
+        tasks,
+        "generate_title_and_description",
+        lambda summary, keywords: ("Title", "Description"),
+    )
+
+    recording_id = uuid.uuid4()
+    storage_path = save_file(recording_id, "meeting.mp3", valid_audio_bytes)
+    with sync_session_factory() as session:
+        session.add(
+            Recording(
+                id=recording_id,
+                filename="meeting.mp3",
+                storage_path=storage_path,
+                status=RecordingStatus.UPLOADED,
+            )
+        )
+        session.commit()
+
+    process_recording(str(recording_id))
+
+    with sync_session_factory() as session:
+        updated = session.get(Recording, recording_id)
+        assert updated is not None
+        assert updated.status == RecordingStatus.FAILED
+        assert updated.error_message == "summarization failed"
+        assert updated.transcript_text == "Cześć."
 
 
 def test_process_recording_marks_failed_on_transcription_error(
