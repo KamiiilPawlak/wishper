@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
 from app.models.recording import Recording
 from app.schemas.recording import RecordingOut
-from app.services.recording import create_recording
+from app.services.ingestion import create_recording
 from app.storage.local import FileTooLargeError
 
 router = APIRouter(prefix="/recordings", tags=["recordings"])

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.core.config import get_settings
 from app.db.base import Base
 from app.models.recording import RecordingStatus
-from app.services.recording import create_recording, update_recording_status
+from app.services.ingestion import create_recording, update_recording_status
 from app.storage.local import FileTooLargeError, read_file
 
 
@@ -23,7 +23,7 @@ def _storage_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[
 @pytest.fixture(autouse=True)
 def _process_recording_delay(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     mock = MagicMock()
-    monkeypatch.setattr("app.services.recording.process_recording.delay", mock)
+    monkeypatch.setattr("app.services.ingestion.process_recording.delay", mock)
     return mock
 
 
