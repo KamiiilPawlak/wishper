@@ -3,10 +3,7 @@ import uuid
 
 from app.db.sync_session import get_sync_session
 from app.models.recording import Recording, RecordingStatus
-from app.services.transcription import convert_to_wav, transcribe, write_srt
-from app.storage.local import recording_dir
-from app.worker.celery_app import celery_app
-from app.worker.nlp import (
+from app.services.nlp import (
     chunk_text,
     detect_chapters,
     extract_keywords,
@@ -15,6 +12,9 @@ from app.worker.nlp import (
     merge_summaries,
     summarize,
 )
+from app.services.transcription import convert_to_wav, transcribe, write_srt
+from app.storage.local import recording_dir
+from app.worker.celery_app import celery_app
 
 
 @celery_app.task(name="process_recording")  # type: ignore[untyped-decorator]

@@ -1,9 +1,9 @@
 import pytest
 from sentence_transformers import util as st_util
 
-import app.worker.nlp as nlp
 from app.core.config import get_settings
-from app.worker.nlp import (
+from app.services.nlp import chapters as chapters_module
+from app.services.nlp import (
     chunk_text,
     detect_chapters,
     extract_keywords,
@@ -12,6 +12,8 @@ from app.worker.nlp import (
     merge_summaries,
     summarize,
 )
+from app.services.nlp import chunking as chunking_module
+from app.services.nlp import summarization as summarization_module
 
 _SAMPLE_TRANSCRIPT = """
 The team discussed the quarterly roadmap for the recording platform.
@@ -62,7 +64,9 @@ def test_chunk_text_returns_single_chunk_when_under_threshold(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        nlp, "sent_tokenize", lambda text, language: ["One two three.", "Four five six."]
+        chunking_module,
+        "sent_tokenize",
+        lambda text, language: ["One two three.", "Four five six."],
     )
 
     chunks = chunk_text("One two three. Four five six.", "en")
@@ -81,7 +85,9 @@ def test_chunk_text_splits_at_word_threshold(monkeypatch: pytest.MonkeyPatch) ->
         first_sentence = " ".join(["word"] * 150) + "."
         second_sentence = "last."
         monkeypatch.setattr(
-            nlp, "sent_tokenize", lambda text, language: [first_sentence, second_sentence]
+            chunking_module,
+            "sent_tokenize",
+            lambda text, language: [first_sentence, second_sentence],
         )
 
         chunks = chunk_text("ignored", "en")
@@ -98,7 +104,7 @@ def test_chunk_text_splits_long_text_into_multiple_chunks(
     get_settings.cache_clear()
     try:
         sentences = [f"Sentence{i} " + "word " * 40 + "end." for i in range(10)]
-        monkeypatch.setattr(nlp, "sent_tokenize", lambda text, language: sentences)
+        monkeypatch.setattr(chunking_module, "sent_tokenize", lambda text, language: sentences)
 
         chunks = chunk_text("ignored", "en")
 
@@ -120,7 +126,9 @@ def test_merge_summaries_returns_empty_string_when_nothing_to_merge() -> None:
 def test_merge_summaries_resummarizes_combined_text_when_multiple(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(nlp, "summarize", lambda text, language=None: f"combined:{text}")
+    monkeypatch.setattr(
+        summarization_module, "summarize", lambda text, language=None: f"combined:{text}"
+    )
 
     result = merge_summaries(["First part.", "Second part."], "en")
 
@@ -156,7 +164,7 @@ def test_detect_chapters_returns_empty_list_for_blank_text() -> None:
 def test_detect_chapters_returns_single_chapter_for_single_sentence(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(nlp, "sent_tokenize", lambda text, language: ["Only sentence."])
+    monkeypatch.setattr(chapters_module, "sent_tokenize", lambda text, language: ["Only sentence."])
 
     chapters = detect_chapters("Only sentence.", "en")
 
@@ -170,8 +178,8 @@ def test_detect_chapters_splits_on_similarity_drop(monkeypatch: pytest.MonkeyPat
         "Totally different topic now.",
         "More of topic two.",
     ]
-    monkeypatch.setattr(nlp, "sent_tokenize", lambda text, language: sentences)
-    monkeypatch.setattr(nlp, "_get_embedding_model", lambda: _FakeEmbeddingModel())
+    monkeypatch.setattr(chapters_module, "sent_tokenize", lambda text, language: sentences)
+    monkeypatch.setattr(chapters_module, "get_embedding_model", lambda: _FakeEmbeddingModel())
 
     similarities = iter([0.9, 0.1, 0.9])
     monkeypatch.setattr(st_util, "cos_sim", lambda a, b: next(similarities))
@@ -195,8 +203,8 @@ def test_detect_chapters_respects_custom_similarity_threshold(
     get_settings.cache_clear()
     try:
         sentences = ["First.", "Second."]
-        monkeypatch.setattr(nlp, "sent_tokenize", lambda text, language: sentences)
-        monkeypatch.setattr(nlp, "_get_embedding_model", lambda: _FakeEmbeddingModel())
+        monkeypatch.setattr(chapters_module, "sent_tokenize", lambda text, language: sentences)
+        monkeypatch.setattr(chapters_module, "get_embedding_model", lambda: _FakeEmbeddingModel())
         monkeypatch.setattr(st_util, "cos_sim", lambda a, b: 0.7)
 
         chapters = detect_chapters("ignored", "en")
