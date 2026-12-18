@@ -3,6 +3,7 @@ import uuid
 
 from app.db.sync_session import get_sync_session
 from app.models.recording import Recording, RecordingStatus
+from app.services.transcription import convert_to_wav, transcribe, write_srt
 from app.storage.local import recording_dir
 from app.worker.celery_app import celery_app
 from app.worker.nlp import (
@@ -14,16 +15,6 @@ from app.worker.nlp import (
     merge_summaries,
     summarize,
 )
-from app.worker.transcription import transcribe, write_srt
-
-
-def _convert_to_wav(input_path: str, output_path: str) -> None:
-    subprocess.run(
-        ["ffmpeg", "-y", "-i", input_path, "-ar", "16000", "-ac", "1", "-f", "wav", output_path],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
 
 
 @celery_app.task(name="process_recording")  # type: ignore[untyped-decorator]
@@ -39,7 +30,7 @@ def process_recording(recording_id: str) -> None:
         converted_path = recording_dir(recording.id) / "converted.wav"
 
         try:
-            _convert_to_wav(recording.storage_path, str(converted_path))
+            convert_to_wav(recording.storage_path, str(converted_path))
         except subprocess.CalledProcessError as exc:
             recording.status = RecordingStatus.FAILED
             recording.error_message = exc.stderr

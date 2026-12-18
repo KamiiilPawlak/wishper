@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from app.worker.transcription import TranscriptSegment, write_srt
+from app.services.transcription import TranscriptSegment, write_srt
 
 
 def test_write_srt_formats_segments_with_timestamps_and_index(tmp_path: Path) -> None:

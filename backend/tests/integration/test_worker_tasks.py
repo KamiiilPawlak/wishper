@@ -13,10 +13,10 @@ from sqlalchemy.pool import StaticPool
 from app.core.config import get_settings
 from app.db.base import Base
 from app.models.recording import Recording, RecordingStatus
+from app.services.transcription import TranscriptionResult, TranscriptSegment
 from app.storage.local import recording_dir, save_file
 from app.worker import tasks
 from app.worker.tasks import process_recording
-from app.worker.transcription import TranscriptionResult, TranscriptSegment
 
 
 @pytest.fixture(autouse=True)
