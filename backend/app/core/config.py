@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     SUMMARY_MAX_SENTENCES: int = 10
     KEYWORDS_COUNT: int = 10
     CHUNK_DURATION_MINUTES: int = 15
+    EMBEDDING_MODEL_NAME: str = "sentence-transformers/all-MiniLM-L6-v2"
+    CHAPTER_SIMILARITY_THRESHOLD: float = 0.5
 
 
 @lru_cache

@@ -2,15 +2,15 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_USER: wishper
-      POSTGRES_PASSWORD: wishper
-      POSTGRES_DB: wishper
+      POSTGRES_USER: ${POSTGRES_USER:-wishper}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wishper}
+      POSTGRES_DB: ${POSTGRES_DB:-wishper}
     ports:
       - "5433:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U wishper -d wishper"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wishper} -d ${POSTGRES_DB:-wishper}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -28,7 +28,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile.dev
     environment:
-      DATABASE_URL: postgresql+asyncpg://wishper:wishper@db:5432/wishper
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-wishper}:${POSTGRES_PASSWORD:-wishper}@db:5432/${POSTGRES_DB:-wishper}
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
@@ -51,16 +51,18 @@ services:
       dockerfile: Dockerfile.dev
     command: ["uv", "run", "celery", "-A", "app.worker.celery_app", "worker", "--loglevel=info"]
     environment:
-      DATABASE_URL: postgresql+asyncpg://wishper:wishper@db:5432/wishper
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-wishper}:${POSTGRES_PASSWORD:-wishper}@db:5432/${POSTGRES_DB:-wishper}
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       LOG_LEVEL: INFO
+      NLTK_DATA: /root/nltk_data
     volumes:
       - ./backend:/app
       - backend_venv:/app/.venv
       - recordings_data:/data/recordings
       - whisper_cache:/root/.cache/huggingface
+      - nltk_data:/root/nltk_data
     depends_on:
       db:
         condition: service_healthy
@@ -85,3 +87,4 @@ volumes:
   frontend_node_modules:
   recordings_data:
   whisper_cache:
+  nltk_data:
