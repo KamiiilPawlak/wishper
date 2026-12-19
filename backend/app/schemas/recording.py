@@ -17,5 +17,12 @@ class RecordingOut(BaseModel):
     filename: str
     status: RecordingStatus
     error_message: str | None
+    language: str | None
+    transcript_text: str | None
+    summary_text: str | None
+    keywords: list[str] | None
+    title: str | None
+    description: str | None
+    chapters: list[dict[str, object]] | None
     created_at: datetime
     updated_at: datetime
