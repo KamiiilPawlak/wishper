@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./wishpher-logo.png" alt="Wishpher Logo" width="220" />
+  <img src="./docs/assets/wishpher-logo.png" alt="Wishpher Logo" width="220" />
 </p>
 
 <h1 align="center">Wishper</h1>
