@@ -7,6 +7,9 @@ $env:PYTHONUNBUFFERED = "1"
 
 Push-Location $backendDir
 try {
+    & uv run alembic upgrade head
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
     $process = Start-Process -FilePath "uv" -ArgumentList @("run", "uvicorn", "app.main:app", "--reload") -NoNewWindow -PassThru
 
     try {
