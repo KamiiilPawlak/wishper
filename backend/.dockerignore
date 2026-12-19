@@ -6,3 +6,9 @@ __pycache__
 .pytest_cache
 .env
 .git
+*.log
+.coverage
+htmlcov/
+*.egg-info/
+.idea/
+.vscode/
