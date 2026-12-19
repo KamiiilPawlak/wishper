@@ -1,7 +1,7 @@
 
 param(
     [Parameter(Position = 0, Mandatory = $true)]
-    [ValidateSet("quality-backend", "quality-frontend", "quality", "cleanup-backend", "cleanup-frontend", "cleanup", "dev-backend", "dev-frontend", "docker-up", "venv", "venv-stop")]
+    [ValidateSet("quality-backend", "quality-frontend", "quality", "cleanup-backend", "cleanup-frontend", "cleanup", "dev-backend", "dev-frontend", "docker-up", "docker-down", "docker-logs", "docker-migrate", "docker-reset", "env-setup", "venv", "venv-stop")]
     [string]$Command
 )
 
@@ -63,7 +63,12 @@ switch ($Command) {
     }
     "dev-backend" { & (Join-Path $scriptsDir "backend\dev.ps1") }
     "dev-frontend" { & (Join-Path $scriptsDir "frontend\dev.ps1") }
-    "docker-up" { & (Join-Path $scriptsDir "docker-up.ps1") }
+    "docker-up" { & (Join-Path $scriptsDir "docker\up.ps1") }
+    "docker-down" { & (Join-Path $scriptsDir "docker\down.ps1") }
+    "docker-logs" { & (Join-Path $scriptsDir "docker\logs.ps1") }
+    "docker-migrate" { & (Join-Path $scriptsDir "docker\migrate.ps1") }
+    "docker-reset" { & (Join-Path $scriptsDir "docker\reset.ps1") }
+    "env-setup" { & (Join-Path $scriptsDir "docker\env-setup.ps1") }
     "venv" { Invoke-VenvActivate }
     "venv-stop" { Invoke-VenvDeactivate }
 }

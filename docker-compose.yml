@@ -27,12 +27,15 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile.dev
+    image: wishper-backend-dev
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-wishper}:${POSTGRES_PASSWORD:-wishper}@db:5432/${POSTGRES_DB:-wishper}
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       LOG_LEVEL: INFO
+      STORAGE_PATH: /data/recordings
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-500}
     ports:
       - "8000:8000"
     volumes:
@@ -49,6 +52,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile.dev
+    image: wishper-backend-dev
     command: ["uv", "run", "celery", "-A", "app.worker.celery_app", "worker", "--loglevel=info"]
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-wishper}:${POSTGRES_PASSWORD:-wishper}@db:5432/${POSTGRES_DB:-wishper}
@@ -56,17 +60,35 @@ services:
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       LOG_LEVEL: INFO
+      # NLP/whisper only run in the worker (see app/worker/tasks.py) — keep these out of backend's env.
       NLTK_DATA: /root/nltk_data
+      STORAGE_PATH: /data/recordings
+      WHISPER_MODEL_SIZE: ${WHISPER_MODEL_SIZE:-base}
+      WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE:-int8}
+      SUMMARY_MIN_SENTENCES: ${SUMMARY_MIN_SENTENCES:-3}
+      SUMMARY_MAX_SENTENCES: ${SUMMARY_MAX_SENTENCES:-10}
+      KEYWORDS_COUNT: ${KEYWORDS_COUNT:-10}
+      CHUNK_DURATION_MINUTES: ${CHUNK_DURATION_MINUTES:-15}
+      EMBEDDING_MODEL_NAME: ${EMBEDDING_MODEL_NAME:-sentence-transformers/all-MiniLM-L6-v2}
+      CHAPTER_SIMILARITY_THRESHOLD: ${CHAPTER_SIMILARITY_THRESHOLD:-0.5}
     volumes:
       - ./backend:/app
       - backend_venv:/app/.venv
       - recordings_data:/data/recordings
       - whisper_cache:/root/.cache/huggingface
       - nltk_data:/root/nltk_data
+    healthcheck:
+      test: ["CMD", "uv", "run", "celery", "-A", "app.worker.celery_app", "inspect", "ping"]
+      interval: 15s
+      timeout: 10s
+      start_period: 20s
+      retries: 5
     depends_on:
       db:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      backend:
         condition: service_healthy
 
   frontend:
@@ -79,7 +101,8 @@ services:
       - ./frontend:/app
       - frontend_node_modules:/app/node_modules
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   db_data:

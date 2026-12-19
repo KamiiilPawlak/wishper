@@ -5,13 +5,16 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 scripts_dir="$script_dir/scripts"
 
 usage() {
-    echo "Usage: $0 {quality-backend|quality-frontend|quality|cleanup-backend|cleanup-frontend|cleanup|dev-backend|dev-frontend|docker-up}"
+    echo "Usage: $0 {quality-backend|quality-frontend|quality|cleanup-backend|cleanup-frontend|cleanup|dev-backend|dev-frontend|docker-up|docker-down|docker-logs|docker-migrate|docker-reset|env-setup} [args...]"
     exit 1
 }
 
-[ $# -eq 1 ] || usage
+[ $# -ge 1 ] || usage
 
-case "$1" in
+cmd="$1"
+shift
+
+case "$cmd" in
     quality-backend)
         "$scripts_dir/backend/quality-tools.sh"
         ;;
@@ -39,7 +42,22 @@ case "$1" in
         "$scripts_dir/frontend/dev.sh"
         ;;
     docker-up)
-        "$scripts_dir/docker-up.sh"
+        "$scripts_dir/docker/up.sh"
+        ;;
+    docker-down)
+        "$scripts_dir/docker/down.sh"
+        ;;
+    docker-logs)
+        "$scripts_dir/docker/logs.sh" "$@"
+        ;;
+    docker-migrate)
+        "$scripts_dir/docker/migrate.sh"
+        ;;
+    docker-reset)
+        "$scripts_dir/docker/reset.sh"
+        ;;
+    env-setup)
+        "$scripts_dir/docker/env-setup.sh"
         ;;
     *)
         usage
