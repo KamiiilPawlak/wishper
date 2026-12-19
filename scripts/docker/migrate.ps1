@@ -1,10 +1,10 @@
 $ErrorActionPreference = "Stop"
 
-$repoRoot = Join-Path $PSScriptRoot ".."
+$repoRoot = Join-Path $PSScriptRoot "..\.."
 
 Push-Location $repoRoot
 try {
-    docker compose up -d --build
+    docker compose exec backend uv run alembic upgrade head
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 finally {
