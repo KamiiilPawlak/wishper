@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     STORAGE_PATH: str = "/data/recordings"
     WHISPER_MODEL_SIZE: str = "base"
     WHISPER_COMPUTE_TYPE: str = "int8"
-    MAX_UPLOAD_SIZE_MB: int = 500
+    MAX_UPLOAD_SIZE_MB: int = 150
 
     SUMMARY_MIN_SENTENCES: int = 3
     SUMMARY_MAX_SENTENCES: int = 10
