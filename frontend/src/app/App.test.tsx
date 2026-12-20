@@ -1,9 +1,8 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import App from './App'
 
-test('increments the counter on click', () => {
+test('renders the home page heading and call to action', () => {
   render(<App />)
-  const button = screen.getByRole('button', { name: /count is 0/i })
-  fireEvent.click(button)
-  expect(screen.getByRole('button', { name: /count is 1/i })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: /twoje nagrania/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /dodaj nagranie/i })).toBeInTheDocument()
 })
