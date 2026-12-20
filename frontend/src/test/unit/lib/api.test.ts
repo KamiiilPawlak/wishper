@@ -1,4 +1,4 @@
-import { uploadRecording } from './api'
+import { uploadRecording } from '@/lib/api'
 
 function mockFetch(response: Partial<Response> = {}) {
   const fetchMock = jest.fn().mockResolvedValue({ ok: true, status: 202, ...response })
