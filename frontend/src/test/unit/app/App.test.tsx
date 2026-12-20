@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import App from './App'
+import App from '@/app/App'
 
 test('renders the home page heading and call to action', () => {
   render(<App />)

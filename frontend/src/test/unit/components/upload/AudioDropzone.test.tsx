@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import AudioDropzone from './AudioDropzone'
+import AudioDropzone from '@/components/upload/AudioDropzone'
 
 function createFile(name: string, sizeInBytes: number, type: string) {
   const file = new File(['x'], name, { type })
