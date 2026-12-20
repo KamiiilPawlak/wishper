@@ -34,6 +34,7 @@ services:
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       LOG_LEVEL: INFO
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:5173"]}
       STORAGE_PATH: /data/recordings
       MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-150}
     ports:
