@@ -10,6 +10,15 @@ class RecordingCreate(BaseModel):
     filename: str
 
 
+class RecordingStatusOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    status: RecordingStatus
+    error_message: str | None
+    updated_at: datetime
+
+
 class RecordingOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

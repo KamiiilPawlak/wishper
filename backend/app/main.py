@@ -6,5 +6,12 @@ from app.core.logging import configure_logging
 
 configure_logging(level=get_settings().LOG_LEVEL)
 
-app = FastAPI(title="Wishper")
+app = FastAPI(
+    title="Wishper",
+    description=(
+        "API for uploading audio recordings and retrieving their transcripts, "
+        "summaries, keywords and chapters produced by the processing pipeline."
+    ),
+    version="0.1.0",
+)
 app.include_router(api_router, prefix="/api/v1")

@@ -113,6 +113,62 @@ async def test_get_recording_exposes_nlp_fields_once_completed(
     assert "srt_path" not in body
 
 
+async def test_get_recording_status_returns_404_when_missing(client: AsyncClient) -> None:
+    response = await client.get(f"/api/v1/recordings/{uuid.uuid4()}/status")
+
+    assert response.status_code == 404
+
+
+async def test_get_recording_status_returns_lightweight_payload(
+    client: AsyncClient, session_factory: async_sessionmaker[AsyncSession]
+) -> None:
+    recording_id = uuid.uuid4()
+    async with session_factory() as session:
+        session.add(
+            Recording(
+                id=recording_id,
+                filename="meeting.mp3",
+                storage_path="/data/recordings/meeting.mp3",
+                status=RecordingStatus.TRANSCRIBING,
+            )
+        )
+        await session.commit()
+
+    response = await client.get(f"/api/v1/recordings/{recording_id}/status")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == str(recording_id)
+    assert body["status"] == "TRANSCRIBING"
+    assert body["error_message"] is None
+    assert "transcript_text" not in body
+    assert "keywords" not in body
+
+
+async def test_get_recording_status_exposes_error_message_when_failed(
+    client: AsyncClient, session_factory: async_sessionmaker[AsyncSession]
+) -> None:
+    recording_id = uuid.uuid4()
+    async with session_factory() as session:
+        session.add(
+            Recording(
+                id=recording_id,
+                filename="meeting.mp3",
+                storage_path="/data/recordings/meeting.mp3",
+                status=RecordingStatus.FAILED,
+                error_message="ffmpeg exited with code 1",
+            )
+        )
+        await session.commit()
+
+    response = await client.get(f"/api/v1/recordings/{recording_id}/status")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "FAILED"
+    assert body["error_message"] == "ffmpeg exited with code 1"
+
+
 async def test_get_recording_srt_returns_404_when_not_ready(
     client: AsyncClient, session_factory: async_sessionmaker[AsyncSession]
 ) -> None:
