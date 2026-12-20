@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { UploadCloud } from 'lucide-react'
+import { uploadRecording } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const ACCEPTED_EXTENSIONS = ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'aac', 'webm']
@@ -36,10 +37,30 @@ function AudioDropzone({
     return null
   }
 
-  function handleFile(file: File) {
+  async function handleFile(file: File) {
     const validationError = validate(file)
-    setError(validationError)
-    if (!validationError) onFileSelected?.(file)
+    if (validationError) {
+      setError(validationError)
+      return
+    }
+
+    try {
+      const response = await uploadRecording(file)
+
+      if (response.status === 413) {
+        setError('Plik przekracza maksymalny rozmiar dozwolony przez serwer.')
+        return
+      }
+      if (!response.ok) {
+        setError('Nie udało się przesłać pliku. Spróbuj ponownie.')
+        return
+      }
+
+      setError(null)
+      onFileSelected?.(file)
+    } catch {
+      setError('Nie udało się połączyć z serwerem. Spróbuj ponownie.')
+    }
   }
 
   function handleDrop(event: React.DragEvent<HTMLDivElement>) {
