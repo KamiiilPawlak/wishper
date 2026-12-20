@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 170" fill="none">
+  <defs>
+    <linearGradient id="wishperOuter" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e3a8a" />
+      <stop offset="100%" stop-color="#60a5fa" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(10,0)">
+    <path d="M38,14 Q2,85 38,156" stroke="url(#wishperOuter)" stroke-width="16" stroke-linecap="round" />
+    <path d="M66,34 Q22,85 66,136" stroke="#1456c9" stroke-width="14" stroke-linecap="round" />
+    <path d="M90,52 Q52,85 90,118" stroke="#2b1aa8" stroke-width="12" stroke-linecap="round" />
+  </g>
+  <text x="140" y="118" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="96" letter-spacing="1">
+    <tspan fill="#0a0a0a">W</tspan><tspan fill="#2b5fd9">I</tspan><tspan fill="#0a0a0a">SHP</tspan><tspan fill="#3b6fe0" font-style="italic">E</tspan><tspan fill="#0a0a0a">R</tspan>
+  </text>
+</svg>
