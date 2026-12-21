@@ -86,6 +86,7 @@ def test_process_recording_converts_transcribes_and_summarizes_audio(
         language="pl",
         segments=[TranscriptSegment(start=0.0, end=0.5, text="Cześć.")],
         text="Cześć.",
+        duration=0.5,
     )
     monkeypatch.setattr(tasks, "transcribe", lambda audio_path: transcription_result)
     _mock_nlp(monkeypatch)
@@ -111,6 +112,7 @@ def test_process_recording_converts_transcribes_and_summarizes_audio(
         assert updated.status == RecordingStatus.COMPLETED
         assert updated.error_message is None
         assert updated.language == "pl"
+        assert updated.duration_seconds == 0.5
         assert updated.transcript_text == "Cześć."
         assert updated.srt_path == str(recording_dir(recording_id) / "transcript.srt")
         assert updated.summary_text == "Summary of the recording."

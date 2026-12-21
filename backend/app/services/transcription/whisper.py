@@ -20,6 +20,7 @@ class TranscriptionResult:
     language: str
     segments: list[TranscriptSegment]
     text: str
+    duration: float | None = None
 
 
 @lru_cache
@@ -36,7 +37,9 @@ def transcribe(audio_path: str) -> TranscriptionResult:
     ]
     text = " ".join(segment.text for segment in segments).strip()
 
-    return TranscriptionResult(language=info.language, segments=segments, text=text)
+    return TranscriptionResult(
+        language=info.language, segments=segments, text=text, duration=info.duration
+    )
 
 
 def _format_timestamp(seconds: float) -> str:

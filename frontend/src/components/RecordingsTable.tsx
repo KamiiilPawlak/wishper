@@ -10,17 +10,46 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import type { Recording } from '@/lib/api'
-import { STATUS_BADGE_VARIANT, STATUS_LABELS, formatRecordingDate } from '@/lib/recordings'
+import { deleteRecording, downloadRecordingSrt, type Recording } from '@/lib/api'
+import {
+  formatDuration,
+  formatRecordingDate,
+  STATUS_BADGE_VARIANT,
+  STATUS_LABELS,
+} from '@/lib/recordings'
+import { triggerBlobDownload } from '@/lib/utils'
 
 type TabFilter = 'all' | 'in_progress' | 'done'
 
 interface RecordingsTableProps {
   tab: TabFilter
   recordings?: Recording[]
+  onOpen?: (recording: Recording) => void
+  onDeleted?: (id: string) => void
 }
 
-function RecordingsTable({ recordings = [] }: RecordingsTableProps) {
+function RecordingsTable({ recordings = [], onOpen, onDeleted }: RecordingsTableProps) {
+  async function handleDownload(recording: Recording) {
+    try {
+      const blob = await downloadRecordingSrt(recording.id)
+      const srtFilename = `${recording.filename.replace(/\.[^./]+$/, '')}.srt`
+      triggerBlobDownload(blob, srtFilename)
+    } catch {
+      window.alert('Napisy nie są jeszcze dostępne lub nie udało się ich pobrać.')
+    }
+  }
+
+  async function handleDelete(recording: Recording) {
+    if (!window.confirm(`Usunąć nagranie „${recording.filename}”?`)) return
+
+    try {
+      await deleteRecording(recording.id)
+      onDeleted?.(recording.id)
+    } catch {
+      window.alert('Nie udało się usunąć nagrania. Spróbuj ponownie.')
+    }
+  }
+
   return (
     <Table>
       <TableHeader>
@@ -46,7 +75,9 @@ function RecordingsTable({ recordings = [] }: RecordingsTableProps) {
           recordings.map((recording) => (
             <TableRow key={recording.id}>
               <TableCell className="font-medium">{recording.filename}</TableCell>
-              <TableCell className="text-muted-foreground text-center">—</TableCell>
+              <TableCell className="text-muted-foreground text-center">
+                {formatDuration(recording.duration_seconds)}
+              </TableCell>
               <TableCell className="text-muted-foreground text-center">
                 {formatRecordingDate(recording.created_at)}
               </TableCell>
@@ -60,13 +91,31 @@ function RecordingsTable({ recordings = [] }: RecordingsTableProps) {
               </TableCell>
               <TableCell>
                 <div className="flex justify-end gap-1">
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label="Otwórz">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Otwórz"
+                    onClick={() => onOpen?.(recording)}
+                  >
                     <FolderOpen />
                   </Button>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label="Pobierz">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Pobierz"
+                    onClick={() => handleDownload(recording)}
+                  >
                     <Download />
                   </Button>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label="Usuń">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Usuń"
+                    onClick={() => handleDelete(recording)}
+                  >
                     <Trash2 />
                   </Button>
                 </div>

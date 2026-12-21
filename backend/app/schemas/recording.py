@@ -27,6 +27,7 @@ class RecordingOut(BaseModel):
     status: RecordingStatus
     error_message: str | None
     language: str | None
+    duration_seconds: float | None
     transcript_text: str | None
     summary_text: str | None
     keywords: list[str] | None

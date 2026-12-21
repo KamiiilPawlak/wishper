@@ -1,14 +1,47 @@
+import { useEffect, useState } from 'react'
 import { Search } from 'lucide-react'
 
 import AudioDropzone from '@/components/AudioDropzone'
 import RecordingsTable from '@/components/RecordingsTable'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import type { Recording } from '@/lib/api'
+import { listRecordings } from '@/lib/api'
+import { isTerminalStatus } from '@/lib/recordings'
 import { useFilterStore } from '@/stores/filterStore'
 
-function Home() {
+interface HomeProps {
+  onOpenRecording?: (recording: Recording) => void
+}
+
+function Home({ onOpenRecording }: HomeProps) {
   const searchQuery = useFilterStore((state) => state.searchQuery)
   const setSearchQuery = useFilterStore((state) => state.setSearchQuery)
+  const [recordings, setRecordings] = useState<Recording[]>([])
+  const [refreshToken, setRefreshToken] = useState(0)
+
+  function handleDeleted(id: string) {
+    setRecordings((prev) => prev.filter((recording) => recording.id !== id))
+  }
+
+  useEffect(() => {
+    let cancelled = false
+
+    listRecordings({ q: searchQuery || undefined })
+      .then((data) => {
+        if (!cancelled) setRecordings(data)
+      })
+      .catch(() => {
+        if (!cancelled) setRecordings([])
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [searchQuery, refreshToken])
+
+  const inProgressRecordings = recordings.filter((recording) => !isTerminalStatus(recording.status))
+  const doneRecordings = recordings.filter((recording) => isTerminalStatus(recording.status))
 
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-6 pt-4 pb-10 sm:pb-16">
@@ -19,7 +52,7 @@ function Home() {
         </p>
       </div>
 
-      <AudioDropzone />
+      <AudioDropzone onFileSelected={() => setRefreshToken((token) => token + 1)} />
 
       <Tabs defaultValue="all" className="min-h-0 w-full flex-1 gap-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -43,13 +76,28 @@ function Home() {
 
         <div className="border-border bg-card min-h-0 w-full flex-1 overflow-hidden rounded-xl border">
           <TabsContent value="all" className="m-0">
-            <RecordingsTable tab="all" />
+            <RecordingsTable
+              tab="all"
+              recordings={recordings}
+              onOpen={onOpenRecording}
+              onDeleted={handleDeleted}
+            />
           </TabsContent>
           <TabsContent value="in_progress" className="m-0">
-            <RecordingsTable tab="in_progress" />
+            <RecordingsTable
+              tab="in_progress"
+              recordings={inProgressRecordings}
+              onOpen={onOpenRecording}
+              onDeleted={handleDeleted}
+            />
           </TabsContent>
           <TabsContent value="done" className="m-0">
-            <RecordingsTable tab="done" />
+            <RecordingsTable
+              tab="done"
+              recordings={doneRecordings}
+              onOpen={onOpenRecording}
+              onDeleted={handleDeleted}
+            />
           </TabsContent>
         </div>
       </Tabs>

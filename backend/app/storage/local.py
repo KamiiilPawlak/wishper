@@ -1,3 +1,4 @@
+import shutil
 import uuid
 from pathlib import Path
 
@@ -35,3 +36,7 @@ def read_file(storage_path: str) -> bytes:
 
 def delete_file(storage_path: str) -> None:
     Path(storage_path).unlink(missing_ok=True)
+
+
+def delete_recording_dir(recording_id: uuid.UUID) -> None:
+    shutil.rmtree(recording_dir(recording_id), ignore_errors=True)
