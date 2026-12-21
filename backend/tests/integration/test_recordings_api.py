@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import AsyncGenerator, Generator
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -69,6 +70,136 @@ async def test_upload_recording_returns_202_with_uploaded_status(client: AsyncCl
     assert body["status"] == "UPLOADED"
     assert body["transcript_text"] is None
     assert body["keywords"] is None
+
+
+async def test_list_recordings_returns_all_recordings_newest_first(
+    client: AsyncClient, session_factory: async_sessionmaker[AsyncSession]
+) -> None:
+    async with session_factory() as session:
+        session.add_all(
+            [
+                Recording(
+                    id=uuid.uuid4(),
+                    filename="older.mp3",
+                    storage_path="/data/recordings/older.mp3",
+                    status=RecordingStatus.COMPLETED,
+                    created_at=datetime(2024, 1, 1, tzinfo=UTC),
+                ),
+                Recording(
+                    id=uuid.uuid4(),
+                    filename="newer.mp3",
+                    storage_path="/data/recordings/newer.mp3",
+                    status=RecordingStatus.TRANSCRIBING,
+                    created_at=datetime(2024, 1, 2, tzinfo=UTC),
+                ),
+            ]
+        )
+        await session.commit()
+
+    response = await client.get("/api/v1/recordings")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["filename"] for item in body] == ["newer.mp3", "older.mp3"]
+
+
+async def test_list_recordings_filters_by_in_progress_tab(
+    client: AsyncClient, session_factory: async_sessionmaker[AsyncSession]
+) -> None:
+    async with session_factory() as session:
+        session.add_all(
+            [
+                Recording(
+                    id=uuid.uuid4(),
+                    filename="done.mp3",
+                    storage_path="/data/recordings/done.mp3",
+                    status=RecordingStatus.COMPLETED,
+                ),
+                Recording(
+                    id=uuid.uuid4(),
+                    filename="failed.mp3",
+                    storage_path="/data/recordings/failed.mp3",
+                    status=RecordingStatus.FAILED,
+                ),
+                Recording(
+                    id=uuid.uuid4(),
+                    filename="in-progress.mp3",
+                    storage_path="/data/recordings/in-progress.mp3",
+                    status=RecordingStatus.SUMMARIZING,
+                ),
+            ]
+        )
+        await session.commit()
+
+    response = await client.get("/api/v1/recordings", params={"tab": "in_progress"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["filename"] for item in body] == ["in-progress.mp3"]
+
+
+async def test_list_recordings_filters_by_done_tab(
+    client: AsyncClient, session_factory: async_sessionmaker[AsyncSession]
+) -> None:
+    async with session_factory() as session:
+        session.add_all(
+            [
+                Recording(
+                    id=uuid.uuid4(),
+                    filename="done.mp3",
+                    storage_path="/data/recordings/done.mp3",
+                    status=RecordingStatus.COMPLETED,
+                ),
+                Recording(
+                    id=uuid.uuid4(),
+                    filename="failed.mp3",
+                    storage_path="/data/recordings/failed.mp3",
+                    status=RecordingStatus.FAILED,
+                ),
+                Recording(
+                    id=uuid.uuid4(),
+                    filename="in-progress.mp3",
+                    storage_path="/data/recordings/in-progress.mp3",
+                    status=RecordingStatus.SUMMARIZING,
+                ),
+            ]
+        )
+        await session.commit()
+
+    response = await client.get("/api/v1/recordings", params={"tab": "done"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert {item["filename"] for item in body} == {"done.mp3", "failed.mp3"}
+
+
+async def test_list_recordings_filters_by_search_query_case_insensitively(
+    client: AsyncClient, session_factory: async_sessionmaker[AsyncSession]
+) -> None:
+    async with session_factory() as session:
+        session.add_all(
+            [
+                Recording(
+                    id=uuid.uuid4(),
+                    filename="Team Meeting.mp3",
+                    storage_path="/data/recordings/team-meeting.mp3",
+                    status=RecordingStatus.COMPLETED,
+                ),
+                Recording(
+                    id=uuid.uuid4(),
+                    filename="standup.mp3",
+                    storage_path="/data/recordings/standup.mp3",
+                    status=RecordingStatus.COMPLETED,
+                ),
+            ]
+        )
+        await session.commit()
+
+    response = await client.get("/api/v1/recordings", params={"q": "meeting"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["filename"] for item in body] == ["Team Meeting.mp3"]
 
 
 async def test_get_recording_returns_404_when_missing(client: AsyncClient) -> None:

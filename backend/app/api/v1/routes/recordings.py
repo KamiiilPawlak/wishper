@@ -1,16 +1,20 @@
 import uuid
+from collections.abc import Sequence
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
-from app.models.recording import Recording
+from app.models.recording import Recording, RecordingStatus
 from app.schemas.recording import RecordingOut, RecordingStatusOut
 from app.services.ingestion import create_recording
 from app.storage.local import FileTooLargeError, read_file
 
 router = APIRouter(prefix="/recordings", tags=["recordings"])
+
+_TERMINAL_STATUSES = {RecordingStatus.COMPLETED, RecordingStatus.FAILED}
 
 
 async def _get_recording_or_404(session: AsyncSession, recording_id: uuid.UUID) -> Recording:
@@ -41,6 +45,33 @@ async def upload_recording(file: UploadFile, session: AsyncSession = Depends(get
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail=str(exc)
         ) from exc
+
+
+@router.get(
+    "",
+    response_model=list[RecordingOut],
+    summary="List recordings",
+    description=(
+        "Lists recordings ordered by most recent first, optionally filtered by "
+        "processing state (tab) and/or a case-insensitive filename search (q)."
+    ),
+)
+async def list_recordings(
+    tab: Literal["all", "in_progress", "done"] = "all",
+    q: str | None = None,
+    session: AsyncSession = Depends(get_db),
+) -> Sequence[Recording]:
+    query = select(Recording).order_by(Recording.created_at.desc())
+
+    if tab == "in_progress":
+        query = query.where(Recording.status.not_in(_TERMINAL_STATUSES))
+    elif tab == "done":
+        query = query.where(Recording.status.in_(_TERMINAL_STATUSES))
+
+    if q:
+        query = query.where(Recording.filename.ilike(f"%{q}%"))
+
+    return (await session.scalars(query)).all()
 
 
 @router.get(
