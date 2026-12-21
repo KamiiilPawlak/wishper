@@ -33,6 +33,7 @@ System działa w oparciu o lokalne modele AI (`faster-whisper`) oraz lekkie heur
 - 🧮 **Analiza heurystyczna (NLP):** Automatyczne generowanie streszczenia (`sumy`), podziału na rozdziały (`sentence-transformers`) oraz propozycji tytułu i opisu na bazie słów kluczowych (`KeyBERT`) — bez LLM, w pełni na CPU.
 - 🎬 **Automatyczne napisy:** Generowanie gotowych plików `.srt` bez angażowania modeli AI.
 - ⚡ **Asynchroniczne przetwarzanie:** Długie zadania wykonywane w tle (Celery + Redis) bez blokowania interfejsu.
+- 🖥️ **Interfejs webowy:** Przesyłanie nagrań bezpośrednio z przeglądarki (drag&drop lub wybór pliku), walidacja formatu i rozmiaru po stronie klienta.
 
 ---
 
@@ -85,7 +86,7 @@ Po starcie:
 | **Baza & Storage**       | PostgreSQL, SQLAlchemy 2.0, Alembic, lokalny storage plików          |
 | **Kolejka & Pracownicy** | Celery, Redis                                                        |
 | **Przetwarzanie AI**     | `faster-whisper`, `sumy`, `KeyBERT`, `sentence-transformers`, FFmpeg |
-| **Frontend**             | React, TypeScript, Zustand, shadcn/ui, Tailwind CSS                  |
+| **Frontend**             | React, TypeScript, Zustand (zarządzanie stanem), shadcn/ui, Tailwind CSS |
 | **Narzędzia & Jakość**   | Docker Compose, pytest, Ruff, mypy, GitHub Actions                   |
 
 ---
