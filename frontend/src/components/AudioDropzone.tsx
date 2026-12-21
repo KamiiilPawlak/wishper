@@ -1,26 +1,16 @@
 import { useRef, useState } from 'react'
 import { UploadCloud } from 'lucide-react'
 import { uploadRecording } from '@/lib/api'
-import { cn } from '@/lib/utils'
+import { validateAudioFile } from '@/lib/audio'
+import { cn, createUploadId } from '@/lib/utils'
 import { useUploadStore } from '@/stores/uploadStore'
 
-function createUploadId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2)}`
-}
-
-const ACCEPTED_EXTENSIONS = ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'aac', 'webm']
 const DEFAULT_MAX_SIZE_MB = 150
 
 interface AudioDropzoneProps {
   onFileSelected?: (file: File) => void
   maxSizeMb?: number
   className?: string
-}
-
-function isAudioFile(file: File) {
-  if (file.type.startsWith('audio/')) return true
-  const extension = file.name.split('.').pop()?.toLowerCase()
-  return extension !== undefined && ACCEPTED_EXTENSIONS.includes(extension)
 }
 
 function AudioDropzone({
@@ -34,18 +24,8 @@ function AudioDropzone({
   const addUpload = useUploadStore((state) => state.addUpload)
   const updateUpload = useUploadStore((state) => state.updateUpload)
 
-  function validate(file: File): string | null {
-    if (!isAudioFile(file)) {
-      return 'Dozwolone są tylko pliki audio (MP3, WAV, M4A, OGG, FLAC, AAC, WEBM).'
-    }
-    if (file.size > maxSizeMb * 1024 * 1024) {
-      return `Plik przekracza maksymalny rozmiar ${maxSizeMb} MB.`
-    }
-    return null
-  }
-
   async function handleFile(file: File) {
-    const validationError = validate(file)
+    const validationError = validateAudioFile(file, maxSizeMb)
     if (validationError) {
       setError(validationError)
       return
@@ -117,8 +97,8 @@ function AudioDropzone({
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          'bg-muted flex min-h-20 w-full cursor-pointer items-center justify-center gap-3 rounded-lg border-2 border-dashed px-4 py-3 font-roboto text-sm transition-colors sm:justify-start',
-          isDragging ? 'border-primary bg-muted/70' : 'border-border hover:bg-muted/70',
+          'bg-card flex min-h-44 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-4 py-8 text-center font-roboto text-sm transition-colors',
+          isDragging ? 'border-primary bg-muted/70' : 'border-border hover:bg-muted/50',
           error && 'border-destructive',
         )}
       >
@@ -129,10 +109,12 @@ function AudioDropzone({
           className="hidden"
           onChange={handleInputChange}
         />
-        <UploadCloud className="text-muted-foreground size-9 shrink-0" aria-hidden="true" />
-        <div className="flex flex-col">
+        <div className="bg-muted flex size-14 shrink-0 items-center justify-center rounded-full">
+          <UploadCloud className="text-muted-foreground size-6" aria-hidden="true" />
+        </div>
+        <div className="flex flex-col gap-1">
           <span className="font-medium">Przeciągnij plik audio lub kliknij, aby wybrać</span>
-          <span className="text-muted-foreground hidden text-xs sm:block">
+          <span className="text-muted-foreground text-xs">
             MP3, WAV, M4A i inne — maks. {maxSizeMb} MB
           </span>
         </div>
