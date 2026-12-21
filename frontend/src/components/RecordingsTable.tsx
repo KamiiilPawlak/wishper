@@ -11,7 +11,12 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { deleteRecording, downloadRecordingSrt, type Recording } from '@/lib/api'
-import { STATUS_BADGE_VARIANT, STATUS_LABELS, formatRecordingDate } from '@/lib/recordings'
+import {
+  formatDuration,
+  formatRecordingDate,
+  STATUS_BADGE_VARIANT,
+  STATUS_LABELS,
+} from '@/lib/recordings'
 import { triggerBlobDownload } from '@/lib/utils'
 
 type TabFilter = 'all' | 'in_progress' | 'done'
@@ -70,7 +75,9 @@ function RecordingsTable({ recordings = [], onOpen, onDeleted }: RecordingsTable
           recordings.map((recording) => (
             <TableRow key={recording.id}>
               <TableCell className="font-medium">{recording.filename}</TableCell>
-              <TableCell className="text-muted-foreground text-center">—</TableCell>
+              <TableCell className="text-muted-foreground text-center">
+                {formatDuration(recording.duration_seconds)}
+              </TableCell>
               <TableCell className="text-muted-foreground text-center">
                 {formatRecordingDate(recording.created_at)}
               </TableCell>

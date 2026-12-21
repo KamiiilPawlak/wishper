@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import JSON, DateTime, Enum, String, Text, func
+from sqlalchemy import JSON, DateTime, Enum, Float, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -32,6 +32,7 @@ class Recording(Base):
     )
     error_message: Mapped[str | None] = mapped_column(String, nullable=True)
     language: Mapped[str | None] = mapped_column(String, nullable=True)
+    duration_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
     transcript_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     srt_path: Mapped[str | None] = mapped_column(String, nullable=True)
     summary_text: Mapped[str | None] = mapped_column(Text, nullable=True)

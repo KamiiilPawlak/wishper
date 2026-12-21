@@ -52,6 +52,7 @@ def process_recording(recording_id: str) -> None:
         write_srt(result.segments, str(srt_path))
 
         recording.language = result.language
+        recording.duration_seconds = result.duration
         recording.transcript_text = result.text
         recording.srt_path = str(srt_path)
         recording.status = RecordingStatus.TRANSCRIBED

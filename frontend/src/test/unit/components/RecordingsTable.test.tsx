@@ -9,6 +9,7 @@ function buildRecording(overrides: Partial<Recording> = {}): Recording {
     status: 'COMPLETED',
     error_message: null,
     language: null,
+    duration_seconds: null,
     transcript_text: null,
     summary_text: null,
     keywords: null,
@@ -48,6 +49,17 @@ test('renders a row per recording with its filename and status', () => {
   expect(screen.getByText('interview.wav')).toBeInTheDocument()
   expect(screen.getByText('Błąd')).toBeInTheDocument()
   expect(screen.queryByText('Brak nagrań.')).not.toBeInTheDocument()
+})
+
+test('renders a formatted duration when available, and a dash otherwise', () => {
+  const recordings = [
+    buildRecording({ id: '1', filename: 'meeting.mp3', duration_seconds: 125 }),
+    buildRecording({ id: '2', filename: 'interview.wav', duration_seconds: null }),
+  ]
+  render(<RecordingsTable tab="all" recordings={recordings} />)
+
+  expect(screen.getByText('2:05')).toBeInTheDocument()
+  expect(screen.getByText('—')).toBeInTheDocument()
 })
 
 test('renders open, download and delete actions for each recording', () => {

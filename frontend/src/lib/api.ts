@@ -16,6 +16,7 @@ export interface Recording {
   status: RecordingStatus
   error_message: string | null
   language: string | null
+  duration_seconds: number | null
   transcript_text: string | null
   summary_text: string | null
   keywords: string[] | null
