@@ -59,3 +59,33 @@ export async function listRecordings(params: ListRecordingsParams = {}): Promise
 
   return response.json() as Promise<Recording[]>
 }
+
+export async function getRecording(id: string): Promise<Recording> {
+  const response = await fetch(`${API_BASE_URL}/api/v1/recordings/${id}`)
+
+  if (!response.ok) {
+    throw new Error(`Failed to get recording: ${response.status}`)
+  }
+
+  return response.json() as Promise<Recording>
+}
+
+export async function deleteRecording(id: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/v1/recordings/${id}`, {
+    method: 'DELETE',
+  })
+
+  if (!response.ok) {
+    throw new Error(`Failed to delete recording: ${response.status}`)
+  }
+}
+
+export async function downloadRecordingSrt(id: string): Promise<Blob> {
+  const response = await fetch(`${API_BASE_URL}/api/v1/recordings/${id}/srt`)
+
+  if (!response.ok) {
+    throw new Error(`Failed to download subtitles: ${response.status}`)
+  }
+
+  return response.blob()
+}

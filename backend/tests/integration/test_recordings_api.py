@@ -352,3 +352,38 @@ async def test_get_recording_srt_returns_404_when_recording_missing(client: Asyn
     response = await client.get(f"/api/v1/recordings/{uuid.uuid4()}/srt")
 
     assert response.status_code == 404
+
+
+async def test_delete_recording_returns_404_when_missing(client: AsyncClient) -> None:
+    response = await client.delete(f"/api/v1/recordings/{uuid.uuid4()}")
+
+    assert response.status_code == 404
+
+
+async def test_delete_recording_removes_it_and_its_files(
+    client: AsyncClient, session_factory: async_sessionmaker[AsyncSession]
+) -> None:
+    recording_id = uuid.uuid4()
+    srt_path = recording_dir(recording_id) / "transcript.srt"
+    srt_path.parent.mkdir(parents=True, exist_ok=True)
+    srt_path.write_bytes(b"1\n00:00:00,000 --> 00:00:01,000\nHello there.\n\n")
+
+    async with session_factory() as session:
+        session.add(
+            Recording(
+                id=recording_id,
+                filename="meeting.mp3",
+                storage_path=str(srt_path.parent / "meeting.mp3"),
+                status=RecordingStatus.COMPLETED,
+                srt_path=str(srt_path),
+            )
+        )
+        await session.commit()
+
+    response = await client.delete(f"/api/v1/recordings/{recording_id}")
+
+    assert response.status_code == 204
+    assert not srt_path.parent.exists()
+
+    follow_up = await client.get(f"/api/v1/recordings/{recording_id}")
+    assert follow_up.status_code == 404

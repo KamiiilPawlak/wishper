@@ -10,11 +10,19 @@ import { listRecordings } from '@/lib/api'
 import { isTerminalStatus } from '@/lib/recordings'
 import { useFilterStore } from '@/stores/filterStore'
 
-function Home() {
+interface HomeProps {
+  onOpenRecording?: (recording: Recording) => void
+}
+
+function Home({ onOpenRecording }: HomeProps) {
   const searchQuery = useFilterStore((state) => state.searchQuery)
   const setSearchQuery = useFilterStore((state) => state.setSearchQuery)
   const [recordings, setRecordings] = useState<Recording[]>([])
   const [refreshToken, setRefreshToken] = useState(0)
+
+  function handleDeleted(id: string) {
+    setRecordings((prev) => prev.filter((recording) => recording.id !== id))
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -68,13 +76,28 @@ function Home() {
 
         <div className="border-border bg-card min-h-0 w-full flex-1 overflow-hidden rounded-xl border">
           <TabsContent value="all" className="m-0">
-            <RecordingsTable tab="all" recordings={recordings} />
+            <RecordingsTable
+              tab="all"
+              recordings={recordings}
+              onOpen={onOpenRecording}
+              onDeleted={handleDeleted}
+            />
           </TabsContent>
           <TabsContent value="in_progress" className="m-0">
-            <RecordingsTable tab="in_progress" recordings={inProgressRecordings} />
+            <RecordingsTable
+              tab="in_progress"
+              recordings={inProgressRecordings}
+              onOpen={onOpenRecording}
+              onDeleted={handleDeleted}
+            />
           </TabsContent>
           <TabsContent value="done" className="m-0">
-            <RecordingsTable tab="done" recordings={doneRecordings} />
+            <RecordingsTable
+              tab="done"
+              recordings={doneRecordings}
+              onOpen={onOpenRecording}
+              onDeleted={handleDeleted}
+            />
           </TabsContent>
         </div>
       </Tabs>

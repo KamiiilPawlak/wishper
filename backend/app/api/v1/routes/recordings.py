@@ -10,7 +10,7 @@ from app.db.session import get_db
 from app.models.recording import Recording, RecordingStatus
 from app.schemas.recording import RecordingOut, RecordingStatusOut
 from app.services.ingestion import create_recording
-from app.storage.local import FileTooLargeError, read_file
+from app.storage.local import FileTooLargeError, delete_recording_dir, read_file
 
 router = APIRouter(prefix="/recordings", tags=["recordings"])
 
@@ -118,3 +118,20 @@ async def get_recording_srt(
         )
 
     return Response(content=read_file(recording.srt_path), media_type="application/x-subrip")
+
+
+@router.delete(
+    "/{recording_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a recording",
+    description="Deletes a recording and its stored files (audio upload and generated subtitles).",
+)
+async def delete_recording(
+    recording_id: uuid.UUID, session: AsyncSession = Depends(get_db)
+) -> None:
+    recording = await _get_recording_or_404(session, recording_id)
+
+    await session.delete(recording)
+    await session.commit()
+
+    delete_recording_dir(recording_id)
