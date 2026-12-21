@@ -28,3 +28,9 @@ export const STATUS_BADGE_VARIANT: Record<
 export function formatRecordingDate(isoDate: string): string {
   return new Date(isoDate).toLocaleDateString('pl-PL')
 }
+
+const TERMINAL_STATUSES: RecordingStatus[] = ['COMPLETED', 'FAILED']
+
+export function isTerminalStatus(status: RecordingStatus): boolean {
+  return TERMINAL_STATUSES.includes(status)
+}
