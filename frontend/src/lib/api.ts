@@ -35,3 +35,27 @@ export async function uploadRecording(file: File): Promise<Response> {
     body: formData,
   })
 }
+
+export type RecordingsTab = 'all' | 'in_progress' | 'done'
+
+export interface ListRecordingsParams {
+  tab?: RecordingsTab
+  q?: string
+}
+
+export async function listRecordings(params: ListRecordingsParams = {}): Promise<Recording[]> {
+  const searchParams = new URLSearchParams()
+  if (params.tab) searchParams.set('tab', params.tab)
+  if (params.q) searchParams.set('q', params.q)
+
+  const queryString = searchParams.toString()
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/recordings${queryString ? `?${queryString}` : ''}`,
+  )
+
+  if (!response.ok) {
+    throw new Error(`Failed to list recordings: ${response.status}`)
+  }
+
+  return response.json() as Promise<Recording[]>
+}
