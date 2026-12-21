@@ -2,6 +2,11 @@ import { useRef, useState } from 'react'
 import { UploadCloud } from 'lucide-react'
 import { uploadRecording } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { useUploadStore } from '@/stores/uploadStore'
+
+function createUploadId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
 
 const ACCEPTED_EXTENSIONS = ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'aac', 'webm']
 const DEFAULT_MAX_SIZE_MB = 150
@@ -26,6 +31,8 @@ function AudioDropzone({
   const inputRef = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const addUpload = useUploadStore((state) => state.addUpload)
+  const updateUpload = useUploadStore((state) => state.updateUpload)
 
   function validate(file: File): string | null {
     if (!isAudioFile(file)) {
@@ -44,22 +51,32 @@ function AudioDropzone({
       return
     }
 
+    const uploadId = createUploadId()
+    addUpload({ id: uploadId, filename: file.name, status: 'uploading' })
+
     try {
       const response = await uploadRecording(file)
 
       if (response.status === 413) {
-        setError('Plik przekracza maksymalny rozmiar dozwolony przez serwer.')
+        const message = 'Plik przekracza maksymalny rozmiar dozwolony przez serwer.'
+        setError(message)
+        updateUpload(uploadId, { status: 'error', errorMessage: message })
         return
       }
       if (!response.ok) {
-        setError('Nie udało się przesłać pliku. Spróbuj ponownie.')
+        const message = 'Nie udało się przesłać pliku. Spróbuj ponownie.'
+        setError(message)
+        updateUpload(uploadId, { status: 'error', errorMessage: message })
         return
       }
 
       setError(null)
+      updateUpload(uploadId, { status: 'success' })
       onFileSelected?.(file)
     } catch {
-      setError('Nie udało się połączyć z serwerem. Spróbuj ponownie.')
+      const message = 'Nie udało się połączyć z serwerem. Spróbuj ponownie.'
+      setError(message)
+      updateUpload(uploadId, { status: 'error', errorMessage: message })
     }
   }
 
